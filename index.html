@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Menú | Pizzas & Waffles Doom</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--grafito:#171b24;--acero:#252b38;--placa:#f7f9fc;--tinta:#141821;--rojo:#c8102e;--cobalto:#1747b5;--oro:#f5c542}
+*{box-sizing:border-box;margin:0}
+body{color:var(--tinta);font:16px/1.45 Figtree,sans-serif;padding-bottom:100px;background:
+  repeating-linear-gradient(60deg,#ffffff09 0 1px,transparent 1px 28px),
+  repeating-linear-gradient(-60deg,#ffffff09 0 1px,transparent 1px 28px),
+  repeating-linear-gradient(0deg,#ffffff09 0 1px,transparent 1px 28px),
+  var(--grafito)}
+h1,h2,h3{font-family:'Barlow Condensed',sans-serif;font-weight:800;line-height:1.1}
+h3{font-size:1.45rem}
+header{background:linear-gradient(115deg,var(--rojo) 0 62%,var(--oro) 62% 64%,var(--cobalto) 64%);color:#fff;text-align:center;padding:30px 16px 40px;clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),50% 100%,0 calc(100% - 22px))}
+h1{font-size:clamp(2.3rem,11vw,3.6rem);font-style:italic;text-shadow:3px 3px 0 var(--tinta)}
+header p{display:inline-block;background:var(--oro);color:var(--tinta);padding:7px 20px;margin-top:12px;font-weight:800;font-size:.85rem;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+nav{position:sticky;top:0;z-index:2;display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:var(--grafito);border-bottom:2px solid var(--oro)}
+nav a{white-space:nowrap;text-decoration:none;color:#fff;background:var(--acero);border:1px solid #66728a;border-radius:4px;padding:6px 14px;font-weight:600}
+main{max-width:720px;margin:auto;padding:0 14px}
+section{scroll-margin-top:64px}
+h2{margin:26px 0 14px;padding:6px 26px 6px 14px;width:fit-content;font-size:1.7rem;color:#fff;background:var(--cobalto);border-left:6px solid var(--oro);clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%)}
+.card{background:var(--placa);border-left:10px solid var(--c);border-bottom:4px solid var(--c);border-radius:6px;padding:14px;margin-bottom:14px;clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,0 100%);animation:in .4s ease-out both}
+.card:nth-of-type(2){animation-delay:.07s}
+.card:nth-of-type(n+3){animation-delay:.14s}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-right:12px}
+.precio{font:800 1.3rem 'Barlow Condensed',sans-serif;color:var(--tinta);background:var(--oro);padding:2px 12px;white-space:nowrap;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+button,input,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:5px;padding:10px 14px;font-weight:800;background:var(--cobalto);color:#fff;transition:transform .12s,filter .12s}
+button:active{transform:scale(.95);filter:brightness(1.2)}
+button:disabled{opacity:.4}
+button:focus-visible,a:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
+.link{background:none;color:var(--cobalto);padding:8px 0;text-decoration:underline}
+.acc{display:flex;gap:8px}.acc button{flex:1}
+.rojo{background:var(--rojo)}
+#fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:3;background:var(--rojo);border:3px solid var(--oro);border-radius:8px;padding:14px 22px;box-shadow:0 6px 18px #0009}
+.pop{animation:pop .45s ease-out}
+dialog{border:0;border-top:6px solid var(--rojo);border-radius:10px;padding:18px;background:var(--placa);color:var(--tinta);width:min(440px,92vw)}
+dialog::backdrop{background:#080a10cc}
+#cart{margin:auto auto 0;width:min(520px,100%);max-width:100%;max-height:90dvh;border-radius:16px 16px 0 0;border-top-color:var(--oro)}
+#cart[open]{animation:up .35s cubic-bezier(.2,.8,.2,1)}
+.row{display:flex;align-items:center;gap:8px;margin:10px 0}.row span{flex:1}
+input:not([type=radio]),textarea{width:100%;padding:11px;border:2px solid #9aa5ba;border-radius:5px;margin-top:8px;background:#fff;color:var(--tinta)}
+input[type=radio]{accent-color:var(--rojo)}
+label.pago{display:block;background:#fff;border:1px solid #c5ccda;border-radius:5px;padding:10px;margin-top:8px}
+#banco{background:#fff8dc;border:2px dashed #a87d00;border-radius:5px;padding:12px;margin-top:8px}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+@keyframes up{from{transform:translateY(100%)}}
+@keyframes pop{0%{box-shadow:0 0 0 0 var(--oro)}45%{transform:scale(1.12)}100%{box-shadow:0 0 0 20px transparent}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1 id="marca"></h1><p>¡Feliz Año Nuevo! Haz tu pedido aquí para agilizar la fila</p></header>
+<nav id="nav"></nav>
+<main id="menu"></main>
+<button id="fab">Carrito (<b id="count">0</b>)</button>
+
+<dialog id="info"><div id="infoBody"></div><form method="dialog"><button>Cerrar</button></form></dialog>
+
+<dialog id="cart">
+  <div class="row"><h2 style="margin:0;flex:1">Tu pedido</h2><button id="cerrar">Cerrar</button></div>
+  <div id="items"></div>
+  <form id="form">
+    <input id="cliente" placeholder="Tu nombre" maxlength="30" required>
+    <textarea id="notas" placeholder="Notas: sin hielo, extra queso, sabor de helado…" maxlength="200"></textarea>
+    <label class="pago"><input type="radio" name="pago" value="Efectivo" checked> Efectivo (pagas al pasar por tu orden)</label>
+    <label class="pago"><input type="radio" name="pago" value="Transferencia"> Transferencia / Depósito</label>
+    <label class="pago"><input type="radio" name="pago" value="Tarjeta / Mercado Pago"> Tarjeta / Mercado Pago (se cobra con terminal o app en el puesto)</label>
+    <div id="banco" hidden></div>
+    <h3 id="totales" style="margin:14px 0"></h3>
+    <button class="rojo" id="enviar" style="width:100%">Enviar comanda</button>
+    <p id="msg" role="status"></p>
+  </form>
+</dialog>
+
+<script type="module">
+import { db } from './firebase-config.js';
+import { ref, onValue, push, set, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
+
+// ===== EDITA AQUÍ =====
+const NOMBRE = 'Pizzas & Waffles Doom';
+const BANCO = { banco:'Nu', titular:'Sebastian Rojano', cuenta:'6381 8000 0163 4193 96' };
+const P = (id,categoria,nombre,precio,descripcion,ingredientes,preparacion,colorAcento) =>
+  ({id,categoria,nombre,precio,descripcion,ingredientes,preparacion,colorAcento,disponible:true});
+const PZ='Pizzas', WF='Waffles', MJ='Mojitos sin alcohol', RF='Refrescos preparados';
+// Si cambias este catálogo, cópialo igual en admin.html
+const CATALOGO_MENU = [
+ P('pepperoni',PZ,'Pizza de Pepperoni',80,'Individual, la clásica.','Masa, salsa de tomate, mozzarella, pepperoni','Se arma al momento y se hornea.','#c8321f'),
+ P('hawaiana',PZ,'Pizza Hawaiana',80,'Individual, dulce y salada.','Masa, salsa de tomate, mozzarella, jamón, piña','Se arma al momento y se hornea.','#f2a91f'),
+ P('queso',PZ,'Pizza de Queso',80,'Individual, puro queso.','Masa, salsa de tomate, mozzarella','Se arma al momento y se hornea.','#e8c24a'),
+ P('waffle',WF,'Waffle con helado y chispas',75,'Sabor de helado por definir en el puesto.','Waffle, helado, chispas','Waffle recién hecho con helado y chispas.','#8a5a2b'),
+ P('moj-fresa',MJ,'Mojito de Fresa',50,'Sin alcohol.','Fresa, hierbabuena, limón, agua mineral, hielo','Se macera y se sirve con hielo.','#d9435e'),
+ P('moj-maracuya',MJ,'Mojito de Maracuyá',50,'Sin alcohol.','Maracuyá, hierbabuena, limón, agua mineral, hielo','Se macera y se sirve con hielo.','#e99a12'),
+ P('moj-natural',MJ,'Mojito Natural',45,'Sin alcohol.','Hierbabuena, limón, azúcar, agua mineral, hielo','Se macera y se sirve con hielo.','#2f7d4a'),
+ P('capitan',RF,'Capitán América',45,'Refresco azul.','Refresco de limón, curazao azul sin alcohol o bebida azul, limón, hielo','Se mezcla sobre hielo.','#1f5fd0'),
+ P('ironman',RF,'Iron Man',45,'Refresco rojo.','Refresco de limón, granadina o jarabe de fresa, toque de limón, hielo','Se mezcla sobre hielo.','#d62a20'),
+ P('hulk',RF,'Hulk',45,'Refresco verde.','Refresco de limón, jarabe de manzana verde o lima-limón, limón, hielo','Se mezcla sobre hielo.','#3f9b2f')
+];
+// ======================
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s??'').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const mxn = n => new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n);
+const cats = [PZ,WF,MJ,RF];
+let menu = CATALOGO_MENU;
+const carrito = new Map();
+$('marca').textContent = NOMBRE;
+$('nav').innerHTML = cats.map((c,i)=>`<a href="#c${i}">${c}</a>`).join('');
+
+function pintarMenu(){
+  $('menu').innerHTML = cats.map((c,i)=>`<section id="c${i}"><h2>${c}</h2>${menu.filter(p=>p.categoria===c).map(p=>{
+    const off = p.disponible===false ? 'disabled' : '';
+    return `<article class="card" style="--c:${esc(p.colorAcento)}">
+    <div class="top"><h3>${esc(p.nombre)}</h3><span class="precio">${mxn(p.precio)}</span></div>
+    <p>${esc(p.descripcion)}${off?' <b>Agotado</b>':''}</p>
+    <button class="link" data-info="${esc(p.id)}">Ingredientes y preparación</button>
+    <div class="acc"><button data-add="${esc(p.id)}" ${off}>Agregar al carrito</button><button class="rojo" data-buy="${esc(p.id)}" ${off}>Comprar ahora</button></div></article>`}).join('')}</section>`).join('');
+}
+
+function lista(){
+  return [...carrito].map(([id,cantidad])=>{
+    const p = menu.find(x=>x.id===id);
+    return p && p.disponible!==false ? {id,nombre:p.nombre,precio:Number(p.precio),cantidad} : (carrito.delete(id), null);
+  }).filter(Boolean);
+}
+const suma = l => l.reduce((t,i)=>t+i.precio*i.cantidad,0);
+function pintarCarrito(){
+  const l = lista();
+  $('count').textContent = l.reduce((n,i)=>n+i.cantidad,0);
+  $('items').innerHTML = l.map(i=>`<div class="row"><span>${esc(i.nombre)}<br><small>${mxn(i.precio*i.cantidad)}</small></span>
+    <button type="button" data-q="-1" data-id="${esc(i.id)}" aria-label="Quitar uno">−</button><b>${i.cantidad}</b>
+    <button type="button" data-q="1" data-id="${esc(i.id)}" aria-label="Agregar uno">+</button>
+    <button type="button" data-del="${esc(i.id)}">Eliminar</button></div>`).join('') || '<p>Tu carrito está vacío. Agrega algo del menú.</p>';
+  $('totales').innerHTML = `Subtotal: ${mxn(suma(l))}<br>Total: ${mxn(suma(l))}`;
+  $('enviar').disabled = !l.length;
+}
+const cambiar = (id,d) => {
+  const n = Math.min(20,(carrito.get(id)||0)+d);
+  n>0 ? carrito.set(id,n) : carrito.delete(id);
+  pintarCarrito();
+};
+const abrir = () => { $('msg').textContent=''; pintarCarrito(); $('cart').showModal(); };
+
+document.addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  const {add,buy,info,q,id,del} = b.dataset;
+  if(add||buy){ cambiar(add||buy,1); $('fab').classList.remove('pop'); void $('fab').offsetWidth; $('fab').classList.add('pop'); }
+  if(buy) abrir();
+  if(q) cambiar(id,Number(q));
+  if(del){ carrito.delete(del); pintarCarrito(); }
+  if(info){ const p=menu.find(x=>x.id===info);
+    $('infoBody').innerHTML=`<h3>${esc(p.nombre)}</h3><p><b>Ingredientes:</b> ${esc(p.ingredientes)}</p><p><b>Preparación:</b> ${esc(p.preparacion)}</p><br>`;
+    $('info').showModal(); }
+});
+$('fab').onclick = abrir;
+$('cerrar').onclick = () => $('cart').close();
+
+$('banco').innerHTML = `Banco: ${BANCO.banco}<br>Titular: ${BANCO.titular}<br>CLABE/Cuenta: <b>${BANCO.cuenta}</b><br><button type="button" id="copiar">Copiar número</button>`;
+$('copiar').onclick = async e => {
+  try{ await navigator.clipboard.writeText(BANCO.cuenta); e.target.textContent='Copiado'; }
+  catch{ e.target.textContent='Mantén presionado el número para copiarlo'; }
+  setTimeout(()=>e.target.textContent='Copiar número',2000);
+};
+$('form').onchange = () => $('banco').hidden = $('form').pago.value!=='Transferencia';
+
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const items = lista(), cliente = $('cliente').value.trim();
+  if(!items.length || !cliente) return;
+  if(!navigator.onLine){ $('msg').textContent='Sin internet. Pide en caja o intenta de nuevo.'; return; }
+  $('enviar').disabled = true;
+  $('msg').textContent = 'Enviando…';
+  try{
+    const nuevo = push(ref(db,'pedidos'));
+    await set(nuevo,{cliente,items,total:suma(items),metodoPago:$('form').pago.value,notas:$('notas').value.trim(),estado:'pendiente',timestamp:serverTimestamp()});
+    carrito.clear(); $('notas').value=''; pintarCarrito();
+    $('msg').innerHTML = `<h3>Folio ${esc(nuevo.key.slice(-4).toUpperCase())}</h3>Comanda enviada. Entra en preparación al confirmar tu pago en caja.`;
+  }catch{
+    $('msg').textContent='No se pudo enviar. Intenta de nuevo o pide en caja.';
+    $('enviar').disabled = false;
+  }
+};
+
+pintarMenu(); pintarCarrito();
+onValue(ref(db,'menu'), s=>{
+  const remoto = Object.values(s.val()||{}).filter(Boolean);
+  menu = remoto.length ? remoto : CATALOGO_MENU;
+  pintarMenu(); pintarCarrito();
+});
+</script>
+</body>
+</html>

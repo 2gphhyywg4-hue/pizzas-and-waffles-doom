@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel de comandas</title>
+<style>
+body{margin:0;padding:14px;background:#262220;color:#fbf3e2;font:16px/1.4 system-ui,sans-serif}
+button,input,select,textarea{font:inherit;padding:9px;border-radius:9px;border:1px solid #998}
+button{cursor:pointer;background:#f2a91f;color:#262220;font-weight:700;border:0}
+.col{display:grid;gap:8px;max-width:520px}
+#corte,#lista{display:grid;gap:10px;margin:12px 0;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#lista{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+#corte div,article{background:#fbf3e2;color:#262220;border-radius:12px;padding:12px}
+#corte b{display:block;font-size:1.4rem}
+article{border-top:8px solid #c8321f}
+article.preparando{border-color:#f2a91f}article.entregado{border-color:#2f7d4a;opacity:.7}
+article select,article input{width:100%;box-sizing:border-box;margin:4px 0}
+.nuevo{animation:f 1s 3}@keyframes f{50%{box-shadow:0 0 0 6px #f2a91f}}
+summary{cursor:pointer;font-weight:700;margin:16px 0 8px}
+</style>
+</head>
+<body>
+<form id="login" class="col">
+  <h1>Acceso de administrador</h1>
+  <input id="email" type="email" placeholder="Correo" required autocomplete="username">
+  <input id="pass" type="password" placeholder="Contraseña" required autocomplete="current-password">
+  <button>Iniciar sesión</button><p id="err"></p>
+</form>
+
+<div id="panel" hidden>
+  <button id="salir">Cerrar sesión</button> <button id="csv">Exportar ventas a CSV</button>
+  <h2>Corte del día</h2><div id="corte"></div>
+  <h2>Comandas de hoy</h2><p id="aviso" role="status"></p><div id="lista"></div>
+  <details><summary>Editar menú</summary>
+    <form id="prod" class="col">
+      <select id="sel"></select>
+      <input name="nombre" placeholder="Nombre" required>
+      <select name="categoria"><option>Pizzas</option><option>Waffles</option><option>Mojitos sin alcohol</option><option>Refrescos preparados</option></select>
+      <input name="precio" type="number" min="0" step="0.5" placeholder="Precio" required>
+      <input name="descripcion" placeholder="Descripción">
+      <textarea name="ingredientes" placeholder="Ingredientes"></textarea>
+      <textarea name="preparacion" placeholder="Preparación"></textarea>
+      <label>Color <input name="colorAcento" type="color" value="#c8321f"></label>
+      <label><input name="disponible" type="checkbox" checked> Disponible (desmarca si se agotó)</label>
+      <button>Guardar producto</button><p id="ok"></p>
+    </form>
+  </details>
+</div>
+
+<script type="module">
+import { db, auth } from './firebase-config.js';
+import { ref, onValue, update, remove, push } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
+import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+
+// Copia igual del catálogo de index.html
+const P=(id,categoria,nombre,precio,descripcion,ingredientes,preparacion,colorAcento)=>({id,categoria,nombre,precio,descripcion,ingredientes,preparacion,colorAcento,disponible:true});
+const PZ='Pizzas',WF='Waffles',MJ='Mojitos sin alcohol',RF='Refrescos preparados';
+const horno='Se arma al momento y se hornea.', hielo='Se macera y se sirve con hielo.', mezcla='Se mezcla sobre hielo.';
+const CATALOGO_MENU=[
+ P('pepperoni',PZ,'Pizza de Pepperoni',80,'Individual, la clásica.','Masa, salsa de tomate, mozzarella, pepperoni',horno,'#c8321f'),
+ P('hawaiana',PZ,'Pizza Hawaiana',80,'Individual, dulce y salada.','Masa, salsa de tomate, mozzarella, jamón, piña',horno,'#f2a91f'),
+ P('queso',PZ,'Pizza de Queso',80,'Individual, puro queso.','Masa, salsa de tomate, mozzarella',horno,'#e8c24a'),
+ P('waffle',WF,'Waffle con helado y chispas',75,'Sabor de helado por definir en el puesto.','Waffle, helado, chispas','Waffle recién hecho con helado y chispas.','#8a5a2b'),
+ P('moj-fresa',MJ,'Mojito de Fresa',50,'Sin alcohol.','Fresa, hierbabuena, limón, agua mineral, hielo',hielo,'#d9435e'),
+ P('moj-maracuya',MJ,'Mojito de Maracuyá',50,'Sin alcohol.','Maracuyá, hierbabuena, limón, agua mineral, hielo',hielo,'#e99a12'),
+ P('moj-natural',MJ,'Mojito Natural',45,'Sin alcohol.','Hierbabuena, limón, azúcar, agua mineral, hielo',hielo,'#2f7d4a'),
+ P('capitan',RF,'Capitán América',45,'Refresco azul.','Refresco de limón, curazao azul sin alcohol o bebida azul, limón, hielo',mezcla,'#1f5fd0'),
+ P('ironman',RF,'Iron Man',45,'Refresco rojo.','Refresco de limón, granadina o jarabe de fresa, toque de limón, hielo',mezcla,'#d62a20'),
+ P('hulk',RF,'Hulk',45,'Refresco verde.','Refresco de limón, jarabe de manzana verde o lima-limón, limón, hielo',mezcla,'#3f9b2f')
+];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const mxn=n=>new Intl.NumberFormat('es-MX',{style:'currency',currency:'MXN'}).format(n);
+const METODOS=['Efectivo','Transferencia','Tarjeta / Mercado Pago'];
+let pedidos=[], remoto={}, subs=[], conocidos=null, audio;
+const hoy=()=>pedidos.filter(p=>new Date(p.timestamp).toDateString()===new Date().toDateString());
+
+document.addEventListener('click',()=>{ audio ||= new AudioContext(); audio.resume(); });
+function beep(){
+  if(!audio) return;
+  const o=audio.createOscillator(); o.frequency.value=880; o.connect(audio.destination); o.start(); o.stop(audio.currentTime+.3);
+}
+const fallo=()=>$('aviso').textContent='Firebase rechazó la operación. Revisa las reglas y tu conexión.';
+
+$('login').onsubmit=async e=>{
+  e.preventDefault(); $('err').textContent='';
+  try{ await signInWithEmailAndPassword(auth,$('email').value,$('pass').value); $('pass').value=''; }
+  catch{ $('err').textContent='No se pudo entrar. Revisa correo, contraseña e internet.'; }
+};
+$('salir').onclick=()=>signOut(auth);
+
+onAuthStateChanged(auth,user=>{
+  subs.forEach(f=>f()); subs=[]; pedidos=[]; conocidos=null;
+  $('lista').innerHTML=$('corte').innerHTML='';
+  $('login').hidden=!!user; $('panel').hidden=!user;
+  if(!user) return;
+  subs.push(onValue(ref(db,'pedidos'),s=>{
+    pedidos=Object.entries(s.val()||{}).map(([key,v])=>({...v,key})).sort((a,b)=>b.timestamp-a.timestamp);
+    const nuevos=conocidos ? pedidos.filter(p=>!conocidos.has(p.key)).map(p=>p.key) : [];
+    conocidos=new Set(pedidos.map(p=>p.key));
+    pintar(nuevos);
+    if(nuevos.length){ beep(); $('aviso').textContent='¡Comanda nueva!'; }
+  },fallo));
+  subs.push(onValue(ref(db,'menu'),s=>{ remoto=s.val()||{}; opciones(); },fallo));
+});
+
+function pintar(nuevos=[]){
+  const l=hoy(), pagados=l.filter(p=>p.estado!=='pendiente');
+  const suma=m=>pagados.filter(p=>!m||p.metodoPago===m).reduce((t,p)=>t+Number(p.total),0);
+  $('corte').innerHTML=[['Total vendido',mxn(suma())],...METODOS.map(m=>[m,mxn(suma(m))]),['Pendientes',l.length-pagados.length]]
+    .map(([t,v])=>`<div>${t}<b>${v}</b></div>`).join('');
+  $('lista').innerHTML=l.map(p=>`<article data-key="${esc(p.key)}" class="${esc(p.estado)} ${nuevos.includes(p.key)?'nuevo':''}">
+    <b>${esc(p.key.slice(-4).toUpperCase())}: ${esc(p.cliente)}</b> (${new Date(p.timestamp).toLocaleTimeString('es-MX',{timeStyle:'short'})})
+    <ul>${Object.values(p.items||{}).map(i=>`<li>${Number(i.cantidad)} × ${esc(i.nombre)}</li>`).join('')}</ul>
+    <b>${mxn(p.total)}</b>, ${esc(p.estado)}
+    <select data-campo="metodoPago">${METODOS.map(m=>`<option ${m===p.metodoPago?'selected':''}>${m}</option>`).join('')}</select>
+    <input data-campo="notas" value="${esc(p.notas)}" placeholder="Notas">
+    ${p.estado==='pendiente'?'<button data-estado="preparando">Cobrado: preparar</button>':p.estado==='preparando'?'<button data-estado="entregado">Marcar entregado</button>':''}
+    <button data-borrar>Borrar</button></article>`).join('') || '<p>Aún no hay comandas hoy.</p>';
+}
+
+const pedidoRef=el=>ref(db,'pedidos/'+el.closest('article').dataset.key);
+$('lista').onchange=e=>{ const c=e.target.dataset.campo; if(c) update(pedidoRef(e.target),{[c]:e.target.value}).catch(fallo); };
+$('lista').onclick=e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.estado) update(pedidoRef(b),{estado:b.dataset.estado}).catch(fallo);
+  else if(b.textContent==='¿Seguro? Borrar') remove(pedidoRef(b)).catch(fallo);
+  else b.textContent='¿Seguro? Borrar';
+};
+
+$('csv').onclick=()=>{
+  const celda=v=>{ let s=String(v??''); if(/^[=+\-@]/.test(s)) s="'"+s; return `"${s.replace(/"/g,'""')}"`; };
+  const filas=[['Folio','Fecha','Cliente','Productos','Total','Pago','Estado','Notas'],
+    ...hoy().filter(p=>p.estado!=='pendiente').map(p=>[p.key.slice(-4).toUpperCase(),new Date(p.timestamp).toLocaleString('es-MX'),p.cliente,
+      Object.values(p.items||{}).map(i=>`${i.cantidad} x ${i.nombre}`).join('; '),p.total,p.metodoPago,p.estado,p.notas])];
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+filas.map(f=>f.map(celda).join(',')).join('\r\n')],{type:'text/csv'}));
+  a.download='ventas.csv'; a.click();
+};
+
+const productos=()=>Object.keys(remoto).length?Object.values(remoto):CATALOGO_MENU;
+function opciones(){
+  const actual=$('sel').value;
+  $('sel').innerHTML='<option value="">+ Producto nuevo</option>'+productos().map(p=>`<option value="${esc(p.id)}">${esc(p.nombre)}${p.disponible===false?' (agotado)':''}</option>`).join('');
+  $('sel').value=actual;
+}
+const f=$('prod');
+$('sel').onchange=()=>{
+  const p=productos().find(x=>x.id===$('sel').value);
+  f.reset(); $('sel').value=p?.id||''; $('ok').textContent='';
+  if(p) for(const k of ['nombre','categoria','precio','descripcion','ingredientes','preparacion','colorAcento']) f.elements[k].value=p[k]??'';
+  if(p) f.elements.disponible.checked=p.disponible!==false;
+};
+f.onsubmit=async e=>{
+  e.preventDefault();
+  const id=$('sel').value||push(ref(db,'menu')).key;
+  const p={...Object.fromEntries(new FormData(f)),id,precio:Number(f.elements.precio.value),disponible:f.elements.disponible.checked};
+  // La primera vez sube todo el catálogo para que no quede un menú de un solo producto
+  const base=Object.keys(remoto).length?{}:Object.fromEntries(CATALOGO_MENU.map(x=>[x.id,x]));
+  try{ await update(ref(db,'menu'),{...base,[id]:p}); $('ok').textContent='Guardado'; $('sel').value=id; }
+  catch{ $('ok').textContent='No se pudo guardar. Revisa las reglas y tu conexión.'; }
+};
+</script>
+</body>
+</html>
